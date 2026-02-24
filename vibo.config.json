@@ -1,0 +1,30 @@
+{
+  "projects": [
+    {
+      "id": "vibonitor",
+      "name": "Vibonitor",
+      "description": "개발자용 메타 대시보드",
+      "github": {
+        "owner": "your-github-id",
+        "repo": "vibonitor"
+      },
+      "manifestPath": ".vibomonitor/manifest.yml",
+      "todayPath": ".vibomonitor/today.md",
+      "actionItemsPath": ".vibomonitor/action-items.json",
+      "challengesPath": ".vibomonitor/challenges.json"
+    },
+    {
+      "id": "sample-repo",
+      "name": "Sample Repo",
+      "description": "두 번째 레포를 위한 템플릿 프로젝트",
+      "github": {
+        "owner": "your-github-id",
+        "repo": "sample-repo"
+      },
+      "manifestPath": ".vibomonitor/manifest.yml",
+      "todayPath": ".vibomonitor/today.md",
+      "actionItemsPath": ".vibomonitor/action-items.json",
+      "challengesPath": ".vibomonitor/challenges.json"
+    }
+  ]
+}
