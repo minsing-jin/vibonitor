@@ -1,0 +1,15 @@
+# Playwright outputs
+test-results/
+playwright-report/
+blob-report/
+.playwright/
+
+# TypeScript incremental build info
+*.tsbuildinfo
+.tsbuild/
+
+# Dependency directories
+node_modules/
+
+# OS cruft
+.DS_Store

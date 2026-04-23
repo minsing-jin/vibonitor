@@ -1,0 +1,83 @@
+version: 1
+# Non-goals tracked as structured roadmap entries.
+#
+# Vibonitor explicitly excludes these items from MVP per the Ouroboros
+# Seed (`.ouroboros/seed.yaml` constraint: "Non-goals (explicitly
+# excluded from MVP): real-time multi-user collaboration, plugin API,
+# marketplace, non-GitHub integrations (Jira/Linear), mobile app;
+# deferred items filed as roadmap GitHub issues"). The Seed uses the
+# phrase "filed as roadmap GitHub issues rather than deleted". We
+# interpret that in offline-first terms: every deferred item is captured
+# in source of truth (this file + the rendered markdown sibling) so it
+# is never lost, even without calling the GitHub API.
+#
+# Schema (per-entry):
+#   id                      — stable slug; safe for URLs + filenames
+#   title                   — short human-readable title
+#   rationale_for_deferral  — why MVP cannot absorb this work
+#   likely_unblocks         — features that become viable once shipped
+#   estimated_complexity    — S (< 1 dev-wk) | M (1-4 wk) | L (1-3 mo) | XL (3+ mo)
+#   depends_on              — other roadmap ids that must ship first
+entries:
+  - id: mobile-app-ios-android
+    title: "Mobile app (iOS + Android)"
+    rationale_for_deferral: |
+      MVP explicitly targets web + desktop runtime parity — the shared
+      UI bundle assumes a keyboard + pointer interaction model and a
+      file-SSOT layout that is native to full-size OSes. A mobile
+      client needs a different interaction story (touch-first, no
+      filesystem), a different sync tier (offline-capable), and its
+      own PTY story (which mobile platforms forbid entirely). Shipping
+      it alongside desktop would cut MVP scope in half.
+    likely_unblocks:
+      - "On-the-go daily-note capture"
+      - "Push notifications for kanban state changes"
+      - "Mobile-only widgets (briefing of the day, next action)"
+    estimated_complexity: XL
+    depends_on:
+      - plugin-api-and-marketplace
+  - id: plugin-api-and-marketplace
+    title: "Plugin API + plugin marketplace"
+    rationale_for_deferral: |
+      An MVP cannot stabilize a plugin surface before the core product
+      surface is itself stable. Publishing a plugin API before the
+      kanban, sync, and terminal contracts settle would either lock
+      the core into premature abstractions or force a hard break on
+      every plugin when the core evolves. Marketplace is a
+      distribution concern that requires identity, payments, and trust
+      primitives that are out of scope for a personal-OS MVP.
+    likely_unblocks:
+      - "Community-authored agents (non-Claude) and runtimes"
+      - "Community kanban column schemas"
+      - "Third-party integrations packaged as plugins"
+    estimated_complexity: XL
+    depends_on: []
+  - id: non-github-issue-trackers
+    title: "Jira / Linear / non-GitHub issue tracker integration"
+    rationale_for_deferral: |
+      GitHub Issues is the MVP's sync partner because the Seed picks
+      a single integration (1 project node → 1 GitHub repo) and
+      commits to full-field round-tripping before broadening. Adding
+      Jira or Linear requires their own field maps (epics vs.
+      milestones vs. labels), OAuth flows, and conflict semantics that
+      would fragment the 3-way merge story we are still hardening.
+    likely_unblocks:
+      - "Enterprise adoption for teams already on Jira/Linear"
+      - "Cross-tracker issue mirroring"
+    estimated_complexity: L
+    depends_on:
+      - plugin-api-and-marketplace
+  - id: real-time-multi-user-collaboration
+    title: "Real-time multi-user collaboration"
+    rationale_for_deferral: |
+      The product is framed as a personal OS — single-user, local-first,
+      file-SSOT. Real-time collaboration introduces CRDTs / OT, presence,
+      identity, and conflict semantics that dominate a product's
+      engineering budget once shipped. The Seed explicitly scopes MVP
+      to feel-level metrics for one user and defers quantitative
+      multi-user latency targets.
+    likely_unblocks:
+      - "Pair-vibecoding sessions"
+      - "Team-shared daily notes + briefings"
+    estimated_complexity: XL
+    depends_on: []

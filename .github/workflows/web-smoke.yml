@@ -1,0 +1,180 @@
+name: Web smoke
+
+# Vibonitor AC 70202 Sub-AC 2 — the web smoke gate.
+#
+# This workflow produces a production Next.js 15 artifact from apps/web
+# (`next build` → `apps/web/.next`) and runs the feature-parity Playwright
+# smoke suite against it via `next start`. It is the canonical proof that
+# the built artefact renders the landing shell and all four MVP pillar
+# cards on every push to main and every pull request. Desktop-runtime
+# parity tests ship in their own workflow — keeping web and desktop split
+# lets the web gate stay fast (no Electron download) and lets the desktop
+# gate light up later without refactoring this pipeline.
+#
+# Unit tests run in a preceding `unit-tests` job so a package-level test
+# regression fails before we pay the full build + Playwright cost.
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  # `workflow_dispatch` keeps a manual "re-run against HEAD" escape hatch
+  # available in the GitHub UI when someone needs to verify the smoke
+  # suite without opening a PR.
+  workflow_dispatch: {}
+
+# Cancel stale in-flight runs on the same ref so PR pushes don't queue up
+# duplicate smoke runs.
+concurrency:
+  group: web-smoke-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit-tests:
+    name: Workspace unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CI: "true"
+      NEXT_TELEMETRY_DISABLED: "1"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          # Must match the packageManager field in the root package.json so
+          # postinstall hooks resolve the same store layout the workspace
+          # expects.
+          version: 9.12.3
+          run_install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20.11.0"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run workspace unit tests
+        # `--if-present` means a package without a `test` script exits 0
+        # instead of failing the job — keeps the gate additive so new
+        # packages don't have to ship with tests from day one.
+        run: pnpm -r --if-present test
+
+  web-smoke:
+    name: Build web artifact + run smoke suite
+    runs-on: ubuntu-latest
+    needs: unit-tests
+    timeout-minutes: 20
+    env:
+      # Node's lockfile-free warning spam hurts signal-to-noise in CI logs.
+      CI: "true"
+      # Playwright honours CI=true for retry/report behaviour; the config
+      # we ship additionally switches the web target to production when CI
+      # is set, so this var is load-bearing.
+      NEXT_TELEMETRY_DISABLED: "1"
+      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.cache/ms-playwright
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          # Must match the packageManager field in the root package.json so
+          # postinstall hooks resolve the same store layout the workspace
+          # expects.
+          version: 9.12.3
+          run_install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20.11.0"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        # `--frozen-lockfile` fails the job if pnpm-lock.yaml is out of
+        # sync with package.json — exactly the discipline we want in CI so
+        # a dev can't merge a dependency change without committing the
+        # regenerated lockfile alongside it.
+        run: pnpm install --frozen-lockfile
+
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.PLAYWRIGHT_BROWSERS_PATH }}
+          # Keying on the pinned Playwright version keeps us from reusing
+          # stale browser binaries across Playwright upgrades.
+          key: playwright-${{ runner.os }}-1.49.1
+
+      - name: Install Playwright browsers (Chromium only)
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        # The smoke suite only uses Desktop Chrome for the web project;
+        # downloading Firefox/WebKit would triple install time for no gain.
+        run: pnpm --filter @vibonitor/e2e exec playwright install --with-deps chromium
+
+      - name: Install Playwright OS deps (cache hit path)
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        # When we hit the browser-binary cache we still need the shared
+        # libs (libnss, libatk, etc.) on a fresh runner image.
+        run: pnpm --filter @vibonitor/e2e exec playwright install-deps chromium
+
+      - name: Build web production artifact
+        # Produces apps/web/.next — the Next.js 15 production output the
+        # smoke suite drives via `next start` in the step below. A failure
+        # here is a build regression, not a test regression; surfacing it
+        # as its own step keeps the failure reason obvious in the UI.
+        run: pnpm web:build
+
+      - name: Prune Next.js compile cache from artifact
+        # `.next/cache/` holds webpack/swc caches that can easily exceed
+        # 100 MB; nothing downstream of this workflow needs them. Pruning
+        # here keeps the uploaded artifact small and its download fast.
+        run: rm -rf apps/web/.next/cache
+
+      - name: Upload Next.js build artifact
+        # Persist the production bundle even on success so later jobs
+        # (desktop packaging, deploy) can pull it without rebuilding, and
+        # so an investigator can download the exact bytes that the smoke
+        # suite ran against. The upload action walks symlinks, so we
+        # explicitly exclude the `.next/cache/` dir via a step first —
+        # otherwise the artifact balloons with compiler-cache entries we
+        # do not need downstream.
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-next-build
+          path: apps/web/.next
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Run web smoke suite against production build
+        # The e2e package's `test:web:ci` script pins
+        # VIBONITOR_E2E_WEB_TARGET=production, so Playwright boots
+        # `pnpm --filter @vibonitor/web start:ci` on port 3100 (via the
+        # webServer block in playwright.config.ts) and hits the artefact
+        # we just built — not `next dev`. That is the whole point of this
+        # workflow: the smoke gate is wired to the production artefact.
+        run: pnpm --filter @vibonitor/e2e test:web:ci
+
+      - name: Upload Playwright HTML / blob report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-web
+          path: |
+            apps/e2e/playwright-report
+            apps/e2e/blob-report
+            apps/e2e/test-results
+          retention-days: 7
+          if-no-files-found: ignore

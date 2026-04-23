@@ -1,0 +1,33 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "lib": ["ES2022"],
+    "types": ["node"],
+    "baseUrl": ".",
+    "paths": {
+      "@electron/*": ["./electron/*"],
+      "@vibonitor/runtime/node/terminal-session-manager": [
+        "../../packages/runtime/dist-node/terminal-session-manager.d.ts",
+        "../../packages/runtime/src/node/terminal-session-manager.ts"
+      ],
+      "@vibonitor/runtime/node/pty-backend": [
+        "../../packages/runtime/dist-node/pty-backend.d.ts",
+        "../../packages/runtime/src/node/pty-backend.ts"
+      ],
+      "@vibonitor/runtime/node/vibomonitor-watcher": [
+        "../../packages/runtime/dist-node/vibomonitor-watcher.d.ts",
+        "../../packages/runtime/src/node/vibomonitor-watcher.ts"
+      ]
+    },
+    "outDir": "dist",
+    "rootDir": "electron",
+    "noEmit": true,
+    "resolveJsonModule": true,
+    "jsx": "preserve"
+  },
+  "include": ["electron/**/*.ts", "electron/**/*.tsx"],
+  "exclude": ["node_modules", "dist", ".tsbuildinfo"]
+}

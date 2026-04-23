@@ -1,146 +1,144 @@
-# Vibonitoring (Vibo)
+# Vibonitor
 
-A multi-project meta dashboard for fast context switching and execution.
-
-Core principles:
-- GitHub = telemetry (automated evidence)
-- `.vibomonitor/*` = project context (source of truth)
-- Separate Progress (milestones) from Momentum (activity)
-- Instant commands via Web Command Palette + CLI `vibo`
+Personal OS + vibecoding workspace: a unified sidebar, kanban board,
+embedded terminals, and auto-aggregating daily notes — running on both
+the web and the desktop shell, with files as the source of truth and
+GitHub Issues wired in via explicit pull/push.
 
 ## Stack
-- Next.js App Router + TypeScript + Tailwind
-- shadcn-style UI components (`components/ui/*`)
-- CLI: TypeScript + commander
 
-## Project Meta File Spec
-Default paths in each project repository:
-- `/.vibomonitor/manifest.yml` (or JSON)
-- `/.vibomonitor/today.md`
-- `/.vibomonitor/action-items.json` (optional)
-- `/.vibomonitor/challenges.json` (optional)
-- `/.vibomonitor/briefings/YYYY-MM-DD.md` (optional)
+- Next.js 15 (App Router) + React 19 + TypeScript (strict)
+- Tailwind 3 + shadcn-style primitives from `@vibonitor/ui`
+- SQLite (better-sqlite3) for the sidebar / kanban projection
+- Electron desktop shell (`apps/desktop`) using the same Next.js bundle
+- node-pty terminals bridged through `@vibonitor/runtime`
+- Claude Opus 4.7 at max effort for every in-app agent call
+  (see `lib/agent-model.ts` — the model is locked; there is no picker)
 
-Minimum `manifest.yml` schema:
-
-```yaml
-version: 1
-northStar: "..."
-principles: ["..."]
-currentFocus: "..."
-successMetric: "..."
-milestones:
-  - id: mvp
-    title: MVP release
-    status: todo # todo | doing | done
-    due: "2026-02-28"
-    notes: "..."
-```
-
-## Project Registry
-Use `vibo.config.json` at repository root as the shared source for both Web and CLI.
-
-```json
-{
-  "projects": [
-    {
-      "id": "vibonitor",
-      "name": "Vibonitor",
-      "description": "...",
-      "github": { "owner": "your-id", "repo": "vibonitor" },
-      "manifestPath": ".vibomonitor/manifest.yml",
-      "todayPath": ".vibomonitor/today.md",
-      "actionItemsPath": ".vibomonitor/action-items.json",
-      "challengesPath": ".vibomonitor/challenges.json"
-    }
-  ]
-}
-```
-
-## Environment
-Create `.env.local`:
+## Quickstart
 
 ```bash
-GITHUB_PAT=ghp_xxx
-OPENAI_API_KEY=sk-xxx
-VIBO_WRITE_ENABLED=false
-VIBO_WEB_URL=http://localhost:3000
+pnpm install
+pnpm --filter @vibonitor/db migrate
+pnpm --filter @vibonitor/web db:seed   # seed `.vibomonitor/vibonitor.db`
+pnpm dev                               # → http://localhost:3100
 ```
 
-- `VIBO_WRITE_ENABLED=false` (default): Web/CLI generate patch text only
-- `VIBO_WRITE_ENABLED=true`: Web/CLI write to GitHub via Contents API
-  - today updates: `chore(vibo): update today`
-  - milestone updates: `chore(vibo): update manifest milestone`
+`pnpm dev` maps to `pnpm --filter @vibonitor/web dev` under the hood;
+the web workspace listens on port **3100** (see
+`apps/web/package.json`). The desktop shell loads the same bundle —
+`pnpm desktop:dev` boots Electron once the web dev server is up.
 
-## Web Usage
-```bash
-npm install
-npm run dev
-```
+## Pillars
 
-### Dashboard (`/`)
-Each card shows:
-- NorthStar
-- CurrentFocus
-- Progress %
-- Momentum7d
-- Next Action
-- Stale state
+| Surface      | Route                          | What it does                                                                   |
+|--------------|--------------------------------|--------------------------------------------------------------------------------|
+| Sidebar      | Every `(workspace)` route      | Notion-style collapsible tree. Drag-reorder, right-click → terminal, new-project CTA. |
+| Kanban       | `/project/[id]/kanban`         | Issue-backed board. Drag cards between columns; create / edit / comment.       |
+| Scope        | `/project/[id]/scope`          | Milestones, north star, principles. Reads/writes `.vibomonitor/manifest.yml`.  |
+| Daily Note   | `/daily-note` + `/daily-note/[date]` | Auto-aggregates kanban moves, terminal logs, GitHub activity. 3-line AI briefing via `/api/vibo/agent/briefing`. |
+| Terminals    | Bottom dock on every page      | PTY sessions scoped to a project or kanban card. cwd + history + scrollback survive restart. |
 
-Controls:
-- Sort: most active / highest progress / most stale
-- Filter: active only
+## GitHub sync (explicit pull/push)
 
-### Project Detail (`/project/[id]`)
-Includes:
-- Today Tasks
-- Technical Challenges
-- Milestones
-- Daily Briefing
+The workspace never auto-syncs: you press **Pull** or **Push** in the
+workspace header (see `<PullPushToolbar>` in `@vibonitor/ui/sync`) and
+the route runs a 3-way merge:
 
-Use **Generate summary** to produce a 3-line briefing from:
-- recent GitHub commits / merged PRs
-- today text
-- current focus / milestones
+1. `POST /api/vibo/sync/status` — compute per-row local/remote dirty.
+2. `POST /api/vibo/sync/pull` — 3-way merge remote → local. On conflict
+   the route returns 409 + a Claude-drafted proposal set.
+3. `POST /api/vibo/sync/push` — 3-way merge local → remote (PATCH).
+   Only runs when `VIBO_GITHUB_WRITE_ENABLED=true`.
+4. `POST /api/vibo/sync/resolve` — user picks a proposal; route writes
+   the chosen content and clears the conflict.
 
-### Command Palette
-- Shortcut: `Cmd+K` / `Ctrl+K`
-- Actions:
-  - Open Project
-  - Set Focus Project (localStorage)
-  - Add/Done Todo
-  - Add Challenge
-  - Toggle Milestone Done
-  - Generate Briefing (copy to clipboard)
-  - Open GitHub Repo / PRs / Issues
+All agent proposals route through `lib/agent-model.ts`'s
+`buildClaudeAgentRequest()` so the locked model + max-effort tier can
+never be downgraded silently.
 
-## CLI Usage
-Run via:
-```bash
-npm run vibo -- <command>
-```
+## Environment variables
 
-Examples:
-```bash
-npm run vibo -- ls
-npm run vibo -- status vibonitor
-npm run vibo -- focus vibonitor
-npm run vibo -- todo add vibonitor "Fix command palette latency"
-npm run vibo -- todo done vibonitor 1
-npm run vibo -- todo rm vibonitor 2
-npm run vibo -- ms done vibonitor mvp
-npm run vibo -- brief vibonitor --copy
-npm run vibo -- open vibonitor --target prs
-npm run vibo -- watch --interval 8
-```
+Every var below is read somewhere in the running codebase. Copy
+`.env.example` → `.env.local` and fill in values. All vars have safe
+defaults except the API keys.
 
-CLI local state:
-- `.vibomonitor/state.json`
-  - `lastFocusedProjectId`
-  - `history`
+### Secrets
 
-## Implementation Notes
-- No token exposure in client bundles
-- Web write operations only through route handlers (`app/api/vibo/*`)
-- Progress = done milestones / total milestones
-- Momentum7d = commits + 2 * merged PRs
+| Var                  | Purpose                                                                                      |
+|----------------------|----------------------------------------------------------------------------------------------|
+| `GITHUB_PAT`         | Used by `@vibonitor/core/github` for read + optional PATCH. Requires `repo` or `public_repo`.|
+| `ANTHROPIC_API_KEY`  | Claude — powers the daily-briefing and conflict-resolution agent calls.                      |
+
+### Write-enable split (see `apps/web/lib/write-flags.ts`)
+
+| Var                          | Default | Effect                                                 |
+|------------------------------|---------|--------------------------------------------------------|
+| `VIBO_LOCAL_WRITE_ENABLED`   | `true`  | Gates on-disk writes (daily notes, manifest YAML).     |
+| `VIBO_GITHUB_WRITE_ENABLED`  | `false` | Gates GitHub PATCH/PUT. Opt-in only.                   |
+| `VIBO_WRITE_ENABLED`         | unset   | Legacy back-compat. If set, overrides both flags.      |
+
+### SQLite / watcher
+
+| Var                    | Effect                                                                    |
+|------------------------|---------------------------------------------------------------------------|
+| `VIBO_DB_PATH`         | Override the SQLite path. Default: `<monorepo>/.vibomonitor/vibonitor.db`.|
+| `VIBO_DISABLE_WATCHER` | Disable the `.vibomonitor/*` chokidar watcher (used in CI).               |
+
+### GitHub defaults
+
+| Var                        | Effect                                                                   |
+|----------------------------|--------------------------------------------------------------------------|
+| `VIBONITOR_GITHUB_OWNER`   | Fallback owner when a `sync_state` row has no remote reference.          |
+| `VIBONITOR_GITHUB_REPO`    | Fallback repo for the same scenario.                                     |
+
+### Desktop
+
+| Var                            | Effect                                                   |
+|--------------------------------|----------------------------------------------------------|
+| `VIBONITOR_DESKTOP_MODE`       | `development` / `production` — forwarded to the main.    |
+| `VIBONITOR_WEB_URL`            | Origin the renderer loads. Default `http://localhost:3100`. |
+| `VIBONITOR_WEB_STANDALONE`     | Set to `1` to use a pre-built standalone web bundle.     |
+| `VIBONITOR_DESKTOP_DEVTOOLS`   | Set to `1` to auto-open DevTools.                        |
+
+### E2E / Playwright
+
+| Var                                 | Effect                                              |
+|-------------------------------------|-----------------------------------------------------|
+| `VIBONITOR_E2E_WEB_TARGET`          | `development` (default local) or `production` (CI). |
+| `VIBONITOR_E2E_DESKTOP_TARGET`      | `packaged` to exercise a built artefact.            |
+| `VIBONITOR_E2E_SKIP_DESKTOP_BUILD`  | `1` to skip the `pnpm desktop:build` prelude.       |
+
+## Agent model lock (AC 9)
+
+Every in-app Claude invocation goes through
+`lib/agent-model.ts#buildClaudeAgentRequest()` which hard-pins the
+model to `claude-opus-4-7` at maximum effort. There is intentionally
+no user-facing model picker. If a future product decision unblocks
+that, the correct move is to delete the lock module first — not to
+patch around it.
+
+## Roadmap
+
+Non-goal items for the MVP (mobile app, plugin API / marketplace,
+Jira/Linear integrations, real-time multi-user collaboration) are
+captured as deferred roadmap entries rather than deleted, so the
+product vision is not lost as MVP scope hardens.
+
+- Machine-readable source of truth: `.vibomonitor/roadmap.yml`
+- Human-readable mirror: [`.vibomonitor/ROADMAP.md`](./.vibomonitor/ROADMAP.md)
+
+### Opt-in: Publish non-goals as GitHub issues
+
+`pnpm roadmap:publish` mirrors every entry in
+`.vibomonitor/roadmap.yml` to a labelled GitHub issue on the target
+repo so the deferred list is trackable in a place the whole team can
+see. The command is gated behind `VIBO_GITHUB_WRITE_ENABLED=true` — the
+same write-flag that gates the sync push path — so accidentally
+running it in dry-run mode is the default and impossible-to-misfire
+outcome. Every managed issue carries a `<!-- vibonitor-roadmap-id -->`
+body marker, which makes the publisher idempotent: re-running PATCHes
+existing issues instead of duplicating them.
+
+- Dry-run (default): `pnpm roadmap:publish`
+- Real run: `VIBO_GITHUB_WRITE_ENABLED=true pnpm roadmap:publish`

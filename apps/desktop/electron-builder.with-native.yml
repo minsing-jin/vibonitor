@@ -1,0 +1,100 @@
+# Vibonitor desktop packaging — WITH-NATIVE profile.
+#
+# Sibling of the lean `electron-builder.yml`. Use this config when the
+# packaged installer must include native modules (`node-pty` for the
+# terminal pane, `better-sqlite3` for offline SQLite writes). The
+# switch is documented at the top of `electron-builder.yml` — in
+# short, invoke with:
+#
+#     VIBONITOR_PACKAGE_WITH_NATIVE=1 \
+#       pnpm --filter @vibonitor/desktop exec electron-builder \
+#         --config apps/desktop/electron-builder.with-native.yml
+#
+# (The env var is not strictly required for electron-builder itself;
+# it's the documented convention so scripts / CI jobs that want to
+# toggle the profile can read one variable rather than inspect
+# command-line flags.)
+#
+# Differences vs. the lean profile
+# --------------------------------
+#   * `npmRebuild: true` — runs @electron/rebuild before packaging so
+#     node-pty + better-sqlite3 ship built for the target Electron
+#     ABI + arch.
+#   * The `!**/node_modules/node-pty/**/*` exclusion is DROPPED so the
+#     native addon lives inside the asar.
+#   * `asarUnpack` spells out the native binaries so Electron's runtime
+#     loader can `require()` them (native .node files can't load from
+#     inside an asar archive).
+#
+# All other fields mirror the lean profile; keep them in sync when you
+# edit either file.
+
+appId: dev.vibonitor.desktop
+productName: Vibonitor
+copyright: "© 2026 Vibonitor"
+
+asar: true
+
+# WITH-NATIVE profile: rebuild native modules for the target Electron
+# ABI + arch. This adds ~30-90s per package but is mandatory for
+# node-pty and better-sqlite3 to load inside the packaged binary.
+npmRebuild: true
+
+buildDependenciesFromSource: false
+
+# Explicit pnpm workspace compatibility — mirrors the lean profile.
+npmClient: pnpm
+
+directories:
+  output: dist-electron
+  buildResources: build
+
+# File allow-list. Matches the lean profile except the node-pty
+# exclusion is dropped so its native binary ships inside the asar.
+files:
+  - "dist/**/*"
+  - "package.json"
+  - "!dist/**/*.map"
+  - "!dist/**/*.d.ts"
+  - "!**/*.tsbuildinfo"
+  - "!**/node_modules/**/README.md"
+  - "!**/node_modules/**/CHANGELOG.md"
+  - "!**/node_modules/**/LICENSE*"
+  - "!**/node_modules/**/*.md"
+
+# Unpack native modules from the asar so Electron can load their
+# `.node` binaries. electron-builder auto-detects `dependencies` with
+# a `binding.gyp`, but spelling out the paths keeps the intent
+# explicit and catches silent drift if a module ever loses its
+# build-time signal.
+asarUnpack:
+  - "**/node_modules/better-sqlite3/**/*"
+  - "**/node_modules/node-pty/**/*"
+
+extraMetadata:
+  main: dist/main.js
+
+mac:
+  target:
+    - target: dir
+      arch:
+        - x64
+        - arm64
+  category: public.app-category.developer-tools
+  hardenedRuntime: false
+  gatekeeperAssess: false
+  identity: null
+
+linux:
+  target:
+    - target: dir
+      arch:
+        - x64
+  category: Development
+  executableName: vibonitor
+
+win:
+  target:
+    - target: dir
+      arch:
+        - x64

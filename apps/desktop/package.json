@@ -1,0 +1,37 @@
+{
+  "name": "@vibonitor/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Vibonitor desktop shell — Electron wrapper that loads the shared Next.js UI bundle from @vibonitor/web so desktop and web ship with feature parity.",
+  "main": "dist/main.js",
+  "scripts": {
+    "prebuild": "pnpm --filter @vibonitor/runtime run build:node",
+    "prebuild:main": "pnpm --filter @vibonitor/runtime run build:node",
+    "build": "tsc -p tsconfig.main.json",
+    "build:main": "tsc -p tsconfig.main.json",
+    "watch:main": "tsc -p tsconfig.main.json --watch",
+    "dev": "pnpm run build:main && cross-env VIBONITOR_DESKTOP_MODE=development electron .",
+    "start": "cross-env VIBONITOR_DESKTOP_MODE=production electron .",
+    "clean": "rm -rf dist dist-electron .tsbuildinfo",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "tsc --noEmit -p tsconfig.json",
+    "package:dir": "pnpm run build:main && node scripts/package.mjs --dir",
+    "package": "pnpm run build:main && node scripts/package.mjs",
+    "package:clean": "rm -rf dist-electron",
+    "dist": "pnpm run package:dir"
+  },
+  "dependencies": {
+    "@vibonitor/ui": "workspace:*",
+    "@vibonitor/runtime": "workspace:*"
+  },
+  "optionalDependencies": {
+    "node-pty": "1.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.10.1",
+    "cross-env": "7.0.3",
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8",
+    "typescript": "5.7.2"
+  }
+}

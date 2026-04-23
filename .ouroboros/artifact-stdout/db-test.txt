@@ -1,0 +1,80 @@
+ WARN  Unsupported engine: wanted: {"node":">=20.11.0"} (current: {"node":"v20.8.0","pnpm":"9.12.3"})
+
+> vibonitor@0.1.0 db:test /Users/jinminseong/Desktop/vibonitor
+> pnpm --filter @vibonitor/db test
+
+.                                        |  WARN  Unsupported engine: wanted: {"node":">=20.11.0"} (current: {"node":"v20.8.0","pnpm":"9.12.3"})
+
+> @vibonitor/db@0.1.0 test /Users/jinminseong/Desktop/vibonitor/packages/db
+> tsx src/__tests__/migrator.smoke.ts && tsx src/__tests__/connection.smoke.ts && tsx src/__tests__/startup.smoke.ts && tsx src/__tests__/repositories.smoke.ts && tsx src/__tests__/watcher-bridge.smoke.ts && tsx src/__tests__/schema-integration.smoke.ts && tsx src/__tests__/repositories-integration.smoke.ts
+
+✓ @vibonitor/db migrator smoke tests passed
+✓ @vibonitor/db connection smoke tests passed
+1. discoverMigrations finds the built-in migration files
+2. discoverMigrations rejects filename/export id mismatches
+3. assertRegistryMatchesDiscovery catches registry drift
+4. runMigrationsOnStartup applies pending work once
+5. runMigrationsOnStartup leaves explicit handles open
+✓ @vibonitor/db startup smoke tests passed
+→ app_meta
+→ tree_nodes
+→ kanban_issues
+→ terminal_sessions
+→ sync_state
+→ projects/folders/files
+→ manifest
+→ daily_note
+→ project_scope
+→ roadmap_milestone
+→ registry
+→ clock
+✓ @vibonitor/db repository smoke tests passed
+→ manifest.yml create upserts cache + stamps tree node
+→ manifest.yml modify replaces cache payload
+→ manifest.yml delete clears cache
+→ parse-error events leave cache intact and log
+→ project id resolver overrides default
+→ createParsedWatcherBridge forwards events + dispose works
+→ today.md create seeds daily_note keyed by clock date
+→ today.md modify replaces markdown while preserving briefing
+→ today.md delete clears daily_note cache
+→ today.md frontmatter date overrides clock
+→ today.md resolver wins over frontmatter + clock
+→ today.md parse error leaves daily_note cache intact
+→ today.md raw event keeps only app_meta stamp
+→ .sessions/<id>/scrollback.raw modify updates row + per-session stamp
+→ .sessions/<id>/history.json modify updates command list
+→ .sessions/<id>/history.json with bad JSON is ignored
+→ .sessions/<id>/scrollback.raw delete removes the row
+→ .sessions/<id>/history.json delete alone leaves the row
+→ .sessions/<id>/scrollback.raw for unknown session is skipped
+→ .sessions/<id>/meta.json with owner inserts a new row
+→ .sessions/<id>/meta.json without owner is skipped
+→ .sessions/<id>/meta.json patches an existing row
+→ session events are no-ops when terminalSessions repo omitted
+→ session files with unknown basenames are fully ignored
+→ .sync/<id>.base.md create upserts snapshot row
+→ .sync/<id>.base.md modify replaces content + refreshes hash
+→ .sync/<id>.base.md delete removes snapshot row
+→ .sync/<id>.base.md parse error leaves snapshot intact
+→ .sync/<id>.base.md raw event keeps only app_meta stamp
+→ .sync/ events no-op when syncBaseSnapshots repo omitted
+→ non-`.base.md` files under .sync/ are fully ignored
+✓ @vibonitor/db watcher-bridge smoke tests passed
+1. fresh :memory: DB + full migrateUp
+2. repeated migrateUp is a no-op
+3. representative inserts + FK cascade
+4. migrateDown + migrateUp roundtrip
+✓ @vibonitor/db schema integration smoke test passed
+1. app_meta round-trip
+2. tree_nodes round-trip
+3. project/folder/file round-trip
+4. kanban_issues round-trip
+5. terminal_sessions round-trip
+6. sync_state round-trip
+7. sync_base_snapshots round-trip
+8. manifest + scope + roadmap round-trip
+9. daily_note round-trip
+10. FK cascade via repositories
+11. transactional rollback
+✓ @vibonitor/db repository integration smoke test passed

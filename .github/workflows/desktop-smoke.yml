@@ -1,0 +1,232 @@
+name: Desktop smoke
+
+# Vibonitor AC 70203 Sub-AC 3 — the desktop smoke gate.
+#
+# This workflow is the proof that the *packaged* desktop artefact still
+# boots into a parity-complete renderer on every push to main and every
+# pull request. It is deliberately a separate workflow from `web-smoke`
+# so:
+#   - the web gate stays fast (no Electron download, no electron-builder
+#     packaging step, no xvfb headless driver);
+#   - a flake in the heavier desktop pipeline can be surfaced without
+#     masking the signal from the web pipeline.
+#
+# Pipeline shape
+# --------------
+#   0. Run workspace unit tests (`pnpm -r --if-present test`) so a
+#      package regression fails before we pay the Electron + packaging
+#      cost.
+#   1. Install deps + Playwright browsers (same pattern as web-smoke).
+#   2. Build the production Next.js artefact — the packaged Electron
+#      binary loads its renderer from `next start` at localhost:3100, so
+#      we need the same artefact the web gate exercises.
+#   3. Compile the Electron main/preload via
+#      `pnpm --filter @vibonitor/desktop build`.
+#   4. Run `electron-builder --dir` (see
+#      `apps/desktop/electron-builder.yml`) to produce the unpacked
+#      platform binary under `apps/desktop/dist-electron/linux-unpacked/`.
+#   5. Launch the smoke suite with `VIBONITOR_E2E_DESKTOP_TARGET=packaged`
+#      so the adapter launches the packaged binary (not `dist/main.js`).
+#      xvfb-run provides the headless display Electron needs on the
+#      runner; the Playwright `webServer` block boots `next start`
+#      alongside it.
+#   6. Upload the Playwright report + a small subset of the dist-electron
+#      tree for post-mortem on failure.
+#
+# Platform matrix
+# ---------------
+# MVP runs on ubuntu-latest only. The packaging config in
+# `electron-builder.yml` already declares mac+win+linux `dir` targets;
+# adding a matrix here is a single-line change when we have macOS /
+# Windows runner credits to spend. Keeping the MVP gate single-platform
+# prevents the workflow from blocking merges on toolchain drift in
+# runners Vibonitor does not ship to yet.
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch: {}
+
+# Cancel superseded in-flight runs on the same ref; PR churn shouldn't
+# queue up redundant desktop packages.
+concurrency:
+  group: desktop-smoke-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit-tests:
+    name: Workspace unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CI: "true"
+      NEXT_TELEMETRY_DISABLED: "1"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.3
+          run_install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20.11.0"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run workspace unit tests
+        # `--if-present` makes the gate additive: packages without a
+        # `test` script exit 0 rather than fail the job.
+        run: pnpm -r --if-present test
+
+  desktop-smoke:
+    name: Package desktop shell + run smoke suite
+    runs-on: ubuntu-latest
+    needs: unit-tests
+    timeout-minutes: 30
+    env:
+      CI: "true"
+      NEXT_TELEMETRY_DISABLED: "1"
+      # Pin Playwright's browser cache location so the cache action below
+      # can key on it. The desktop project doesn't run Chromium directly
+      # (it drives the Electron renderer), but @playwright/test still
+      # bootstraps chromium deps on install, so we cache to avoid the
+      # Playwright browser download on every run.
+      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.cache/ms-playwright
+      # electron-builder honours this to stash downloaded Electron
+      # distributables across workflow runs when actions/cache hits.
+      ELECTRON_BUILDER_CACHE: ${{ github.workspace }}/.cache/electron-builder
+      ELECTRON_CACHE: ${{ github.workspace }}/.cache/electron
+      # Hint electron-builder's dmg/nsis helpers to stay silent on CI
+      # (no colour codes, no progress spinners in logs).
+      DEBUG_COLORS: "false"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.3
+          run_install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20.11.0"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.PLAYWRIGHT_BROWSERS_PATH }}
+          key: playwright-${{ runner.os }}-1.49.1
+
+      - name: Install Playwright browsers (Chromium only)
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: pnpm --filter @vibonitor/e2e exec playwright install --with-deps chromium
+
+      - name: Install Playwright OS deps (cache hit path)
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: pnpm --filter @vibonitor/e2e exec playwright install-deps chromium
+
+      - name: Cache Electron distributable
+        # electron-builder downloads Electron itself (~80MB compressed)
+        # before packaging; caching across runs shaves ~30s off the job.
+        id: electron-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ env.ELECTRON_BUILDER_CACHE }}
+            ${{ env.ELECTRON_CACHE }}
+          key: electron-${{ runner.os }}-33.2.1
+
+      - name: Build web production artifact
+        # Packaged desktop binary loads its renderer from
+        # http://localhost:3100 which is served by `next start` of the
+        # production artefact — the webServer block in
+        # apps/e2e/playwright.config.ts boots that server automatically
+        # because CI=true pins VIBONITOR_E2E_WEB_TARGET to production.
+        run: pnpm web:build
+
+      - name: Build desktop main/preload
+        # Produces apps/desktop/dist/{main,preload}.js — inputs to the
+        # electron-builder --dir step below.
+        run: pnpm desktop:build
+
+      - name: Package desktop binary (electron-builder --dir)
+        # `--dir` produces an unpacked platform binary without DMG/NSIS
+        # mastering or code-signing. That's the right granularity for a
+        # smoke gate: we prove packaging works and the binary boots; we
+        # do not pay the cost of signed installer production on every PR.
+        run: pnpm desktop:package:dir
+
+      - name: Sanity-check packaged artefact layout
+        # One-line assertion that the unpacked tree is shaped the way the
+        # e2e adapter expects. Catches electron-builder config drift
+        # *before* we pay the xvfb + Playwright startup cost only to
+        # fail on a missing binary.
+        run: |
+          test -x apps/desktop/dist-electron/linux-unpacked/vibonitor \
+            || (echo "Missing packaged Linux binary after electron-builder --dir" \
+                && ls -laR apps/desktop/dist-electron \
+                && exit 1)
+          echo "Packaged binary: $(realpath apps/desktop/dist-electron/linux-unpacked/vibonitor)"
+
+      - name: Run desktop smoke suite against packaged binary
+        # xvfb-run provides the virtual X display Electron needs on
+        # headless Linux runners. The e2e script sets
+        # VIBONITOR_E2E_DESKTOP_TARGET=packaged so the adapter launches
+        # apps/desktop/dist-electron/linux-unpacked/vibonitor, and
+        # VIBONITOR_E2E_WEB_TARGET=production so the webServer block in
+        # playwright.config.ts boots `next start` against the artefact
+        # we built two steps ago.
+        run: |
+          xvfb-run --auto-servernum --server-args="-screen 0 1280x960x24" \
+            pnpm --filter @vibonitor/e2e test:desktop:packaged:ci
+
+      - name: Upload Playwright report (desktop)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-desktop
+          path: |
+            apps/e2e/playwright-report
+            apps/e2e/blob-report
+            apps/e2e/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Upload packaged desktop binary metadata on failure
+        # On failure we upload just the metadata JSON files and the
+        # top-level executable listing — not the full unpacked tree,
+        # which can be tens of megabytes — so an investigator can tell
+        # whether packaging shaped the tree unexpectedly.
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-package-diagnostics
+          path: |
+            apps/desktop/dist-electron/**/builder-effective-config.yaml
+            apps/desktop/dist-electron/**/builder-debug.yml
+            apps/desktop/dist-electron/**/latest*.yml
+            apps/desktop/dist-electron/*.yml
+            apps/desktop/dist-electron/linux-unpacked/resources/app.asar.unpacked
+          retention-days: 7
+          if-no-files-found: ignore

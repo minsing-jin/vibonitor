@@ -1,0 +1,15 @@
+# Marker file for `ouroboros run workflow --skip-completed`.
+# Lists top-level ACs (1-based) already satisfied on the current branch
+# (ooo/run/vibonitor-pivot). All 10 ACs have code on disk and passing
+# verification — the workflow should only run QA, not regenerate.
+completed_acs:
+  - 1   # Data layer bootstrapped (SQLite + file watcher)
+  - 2   # Sidebar tree with Notion-style collapsible toggles + virtual scroll
+  - 3   # Scope/Roadmap view from manifest.yml (local-only)
+  - 4   # Kanban board with full GitHub-field sync
+  - 5   # Embedded ghostty-style terminals (project + card, real PTY, persisted)
+  - 6   # Pull/Push with 3-way merge + agent-driven resolution
+  - 7   # Daily note + AI briefing (claude-opus-4-7)
+  - 8   # Dual runtime (Next.js 15 web + Electron desktop)
+  - 9   # Agent model lock (claude-opus-4-7 max effort)
+  - 10  # Non-goals captured as roadmap + multi-context session

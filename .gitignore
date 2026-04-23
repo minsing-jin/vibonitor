@@ -1,9 +1,39 @@
 node_modules
+**/node_modules
 .next
-.env.local
-.vibomonitor
-.vibo
+**/.next
+dist
+**/dist
+dist-node
+**/dist-node
+build
+**/build
+.turbo
+**/.turbo
+coverage
+**/coverage
+*.tsbuildinfo
+**/*.tsbuildinfo
 
-.DS_Store
+.env
+**/.env
+.env.local
+**/.env.local
+
+# SQLite database artefacts — produced at runtime, never committed.
+*.db
+*.db-shm
+*.db-wal
+
+# Defensive: the @vibonitor/ui package no longer ships a dist/ build
+# (source-first via `transpilePackages`), keep stray build outputs out.
+packages/ui/dist/
+
+# Runtime workspace state lives under `.vibomonitor/` but the roadmap
+# YAML + rendered MD ARE user-facing artefacts that we do commit.
+.vibomonitor
+!.vibomonitor/roadmap.yml
+!.vibomonitor/ROADMAP.md
+.vibo
 
 .DS_Store

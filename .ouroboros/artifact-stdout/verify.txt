@@ -1,0 +1,228 @@
+ WARN  Unsupported engine: wanted: {"node":">=20.11.0"} (current: {"node":"v20.8.0","pnpm":"9.12.3"})
+
+> vibonitor@0.1.0 verify /Users/jinminseong/Desktop/vibonitor
+> pnpm -r typecheck && pnpm --filter=!@vibonitor/e2e -r test && pnpm --filter @vibonitor/web build
+
+.                                        |  WARN  Unsupported engine: wanted: {"node":">=20.11.0"} (current: {"node":"v20.8.0","pnpm":"9.12.3"})
+Scope: 7 of 8 workspace projects
+apps/e2e typecheck$ tsc --noEmit
+packages/core typecheck$ tsc --noEmit -p tsconfig.json
+packages/db typecheck$ tsc --noEmit
+packages/ui typecheck$ tsc --noEmit -p tsconfig.json
+packages/core typecheck: Done
+packages/db typecheck: Done
+apps/e2e typecheck: Done
+packages/ui typecheck: Done
+packages/runtime typecheck$ tsc --noEmit -p tsconfig.json
+packages/runtime typecheck: Done
+apps/web typecheck$ tsc --noEmit
+apps/desktop typecheck$ tsc --noEmit -p tsconfig.json
+apps/desktop typecheck: Done
+apps/web typecheck: Done
+.                                        |  WARN  Unsupported engine: wanted: {"node":">=20.11.0"} (current: {"node":"v20.8.0","pnpm":"9.12.3"})
+Scope: 6 of 8 workspace projects
+packages/db test$ tsx src/__tests__/migrator.smoke.ts && tsx src/__tests__/connection.smoke.ts && tsx src/__tests__/startup.smoke.ts && tsx src/__tests__/repositories.smoke.ts && tsx src/__tests__/watcher-bridge.smoke.ts && tsx src/__tests__/schema-integration.smoke.ts && tsx src/__tests__/repositories-integration.smoke.ts
+packages/ui test$ node scripts/check-runtime-agnostic.mjs && node scripts/check-runtime-agnostic.self-test.mjs
+packages/ui test: [check-runtime-agnostic] OK — scanned 48 files under packages/ui/src; no forbidden Node.js / Electron imports detected.
+packages/db test: ✓ @vibonitor/db migrator smoke tests passed
+packages/db test: ✓ @vibonitor/db connection smoke tests passed
+packages/ui test: [guard self-test] OK — guard correctly rejects 9 forbidden samples + empty tree, and accepts clean fixture.
+packages/ui test: Done
+packages/db test: 1. discoverMigrations finds the built-in migration files
+packages/db test: 2. discoverMigrations rejects filename/export id mismatches
+packages/db test: 3. assertRegistryMatchesDiscovery catches registry drift
+packages/db test: 4. runMigrationsOnStartup applies pending work once
+packages/db test: 5. runMigrationsOnStartup leaves explicit handles open
+packages/db test: ✓ @vibonitor/db startup smoke tests passed
+packages/db test: → app_meta
+packages/db test: → tree_nodes
+packages/db test: → kanban_issues
+packages/db test: → terminal_sessions
+packages/db test: → sync_state
+packages/db test: → projects/folders/files
+packages/db test: → manifest
+packages/db test: → daily_note
+packages/db test: → project_scope
+packages/db test: → roadmap_milestone
+packages/db test: → registry
+packages/db test: → clock
+packages/db test: ✓ @vibonitor/db repository smoke tests passed
+packages/db test: → manifest.yml create upserts cache + stamps tree node
+packages/db test: → manifest.yml modify replaces cache payload
+packages/db test: → manifest.yml delete clears cache
+packages/db test: → parse-error events leave cache intact and log
+packages/db test: → project id resolver overrides default
+packages/db test: → createParsedWatcherBridge forwards events + dispose works
+packages/db test: → today.md create seeds daily_note keyed by clock date
+packages/db test: → today.md modify replaces markdown while preserving briefing
+packages/db test: → today.md delete clears daily_note cache
+packages/db test: → today.md frontmatter date overrides clock
+packages/db test: → today.md resolver wins over frontmatter + clock
+packages/db test: → today.md parse error leaves daily_note cache intact
+packages/db test: → today.md raw event keeps only app_meta stamp
+packages/db test: → .sessions/<id>/scrollback.raw modify updates row + per-session stamp
+packages/db test: → .sessions/<id>/history.json modify updates command list
+packages/db test: → .sessions/<id>/history.json with bad JSON is ignored
+packages/db test: → .sessions/<id>/scrollback.raw delete removes the row
+packages/db test: → .sessions/<id>/history.json delete alone leaves the row
+packages/db test: → .sessions/<id>/scrollback.raw for unknown session is skipped
+packages/db test: → .sessions/<id>/meta.json with owner inserts a new row
+packages/db test: → .sessions/<id>/meta.json without owner is skipped
+packages/db test: → .sessions/<id>/meta.json patches an existing row
+packages/db test: → session events are no-ops when terminalSessions repo omitted
+packages/db test: → session files with unknown basenames are fully ignored
+packages/db test: → .sync/<id>.base.md create upserts snapshot row
+packages/db test: → .sync/<id>.base.md modify replaces content + refreshes hash
+packages/db test: → .sync/<id>.base.md delete removes snapshot row
+packages/db test: → .sync/<id>.base.md parse error leaves snapshot intact
+packages/db test: → .sync/<id>.base.md raw event keeps only app_meta stamp
+packages/db test: → .sync/ events no-op when syncBaseSnapshots repo omitted
+packages/db test: → non-`.base.md` files under .sync/ are fully ignored
+packages/db test: ✓ @vibonitor/db watcher-bridge smoke tests passed
+packages/db test: 1. fresh :memory: DB + full migrateUp
+packages/db test: 2. repeated migrateUp is a no-op
+packages/db test: 3. representative inserts + FK cascade
+packages/db test: 4. migrateDown + migrateUp roundtrip
+packages/db test: ✓ @vibonitor/db schema integration smoke test passed
+packages/db test: 1. app_meta round-trip
+packages/db test: 2. tree_nodes round-trip
+packages/db test: 3. project/folder/file round-trip
+packages/db test: 4. kanban_issues round-trip
+packages/db test: 5. terminal_sessions round-trip
+packages/db test: 6. sync_state round-trip
+packages/db test: 7. sync_base_snapshots round-trip
+packages/db test: 8. manifest + scope + roadmap round-trip
+packages/db test: 9. daily_note round-trip
+packages/db test: 10. FK cascade via repositories
+packages/db test: 11. transactional rollback
+packages/db test: ✓ @vibonitor/db repository integration smoke test passed
+packages/db test: Done
+packages/runtime test$ tsx src/__tests__/container.smoke.ts && tsx src/__tests__/adapters.smoke.ts && tsx src/__tests__/adapter.test.ts && tsx src/__tests__/vibomonitor-watcher.smoke.ts && tsx src/__tests__/watcher-parsed.smoke.ts && tsx src/__tests__/watcher-sqlite-integration.smoke.ts
+packages/runtime test:   ok  testGetBeforeRegisterThrows
+packages/runtime test:   ok  testDoubleRegisterThrows
+packages/runtime test:   ok  testFactoryRunsOnce
+packages/runtime test:   ok  testConcurrentResolutionDedup
+packages/runtime test:   ok  testResetCallsDispose
+packages/runtime test: container smoke: 5 passed
+packages/runtime test:   ok  testMemoryBusRoundTrip
+packages/runtime test:   ok  testMemoryBusRejectsUnknownChannel
+packages/runtime test:   ok  testFsForwardsToCanonicalChannels
+packages/runtime test:   ok  testFsWatchFiltersByWatchId
+packages/runtime test:   ok  testTerminalAdapterDispatchesPerSession
+packages/runtime test:   ok  testTerminalUnsupportedShortCircuits
+packages/runtime test: adapter smoke: 6 passed
+packages/runtime test:   ok  testAutoDetectFallsBackToWeb
+packages/runtime test:   ok  testForcedKindViaEnv
+packages/runtime test:   ok  testForceKindOption
+packages/runtime test:   ok  testDesktopBridgeDetection
+packages/runtime test:   ok  testAdapterOptionBypassesCache
+packages/runtime test:   ok  testPlatformOptionWrapsThroughAdapter
+packages/runtime test:   ok  testSetRuntimeOverrideIsCached
+packages/runtime test:   ok  testSetRuntimeFactoryRunsOnce
+packages/runtime test:   ok  testResetClearsCacheAndOverrides
+packages/runtime test:   ok  testConcurrentCallsShareSingleResolution
+packages/runtime test:   ok  testWebDesktopApiParity
+packages/runtime test: adapter provider: 11 passed
+packages/runtime test:   ok  testBasicCreateModifyDelete
+packages/runtime test:   ok  testDebounceCoalescesRapidWrites
+packages/runtime test:   ok  testSwapFilesSuppressed
+packages/runtime test:   ok  testCreateDeletePairCancels
+packages/runtime test:   ok  testExplicitPredicateAndListenerAPI
+packages/runtime test:   ok  testCloseStopsEvents
+packages/runtime test:   ok  testAutoCreatesVibomonitorDir
+packages/runtime test:   ok  testRejectsRelativeWorkspaceRoot
+packages/runtime test:   ok  testSwapFilterHelperExported
+packages/runtime test: vibomonitor-watcher smoke: 9 passed
+packages/runtime test:   ok  testClassifyAllKinds
+packages/runtime test:   ok  testManifestCreateParses
+packages/runtime test:   ok  testActionItemsArrayAndObjectShapes
+packages/runtime test:   ok  testInvalidJsonProducesParseError
+packages/runtime test:   ok  testDeleteCarriesNullPayload
+packages/runtime test:   ok  testBriefingDateExtraction
+packages/runtime test:   ok  testTodayMarkdownFrontmatter
+packages/runtime test:   ok  testUnknownSuppressed
+packages/runtime test: watcher-parsed smoke: 8 passed
+packages/runtime test:   ok  manifest.yml lifecycle keeps SQLite consistent
+packages/runtime test:   ok  today.md round-trips through the daily_note cache
+packages/runtime test:   ok  side metafiles stamp app_meta
+packages/runtime test:   ok  parallel writes all reconcile into SQLite
+packages/runtime test:   ok  roadmap.yml caches entries in app_meta
+packages/runtime test: watcher-sqlite-integration smoke: 5 passed
+packages/runtime test: Done
+.                                        |  WARN  Unsupported engine: wanted: {"node":">=20.11.0"} (current: {"node":"v20.8.0","pnpm":"9.12.3"})
+
+> @vibonitor/web@0.1.0 build /Users/jinminseong/Desktop/vibonitor/apps/web
+> next build
+
+   ▲ Next.js 15.1.0
+   - Experiments (use with caution):
+     · typedRoutes
+
+   Creating an optimized production build ...
+ ⚠ Compiled with warnings
+
+../../packages/db/src/migrations/discovery.ts
+Critical dependency: the request of a dependency is an expression
+
+Import trace for requested module:
+../../packages/db/src/migrations/discovery.ts
+../../packages/db/src/index.ts
+./lib/db/init.ts
+
+../../packages/db/src/migrations/discovery.ts
+Critical dependency: the request of a dependency is an expression
+
+Import trace for requested module:
+../../packages/db/src/migrations/discovery.ts
+../../packages/db/src/index.ts
+./lib/db/registry.ts
+./app/api/vibo/tree/route.ts
+
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/18) ...
+   Generating static pages (4/18) 
+   Generating static pages (8/18) 
+   Generating static pages (13/18) 
+ ✓ Generating static pages (18/18)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                        Size     First Load JS
+┌ ○ /                                              2.83 kB         144 kB
+├ ○ /_not-found                                    1.02 kB         107 kB
+├ ƒ /api/vibo/agent/briefing                       186 B           106 kB
+├ ƒ /api/vibo/agent/model                          186 B           106 kB
+├ ƒ /api/vibo/daily-note/aggregate                 186 B           106 kB
+├ ƒ /api/vibo/daily-note/save                      186 B           106 kB
+├ ƒ /api/vibo/kanban/card/move                     186 B           106 kB
+├ ƒ /api/vibo/kanban/project/[id]                  186 B           106 kB
+├ ƒ /api/vibo/kanban/project/[id]/issue            186 B           106 kB
+├ ƒ /api/vibo/kanban/project/[id]/issue/[issueId]  186 B           106 kB
+├ ƒ /api/vibo/project/[id]/manifest                186 B           106 kB
+├ ƒ /api/vibo/sync/pull                            186 B           106 kB
+├ ƒ /api/vibo/sync/push                            186 B           106 kB
+├ ƒ /api/vibo/sync/resolve                         186 B           106 kB
+├ ƒ /api/vibo/sync/status                          186 B           106 kB
+├ ƒ /api/vibo/terminal/[id]                        186 B           106 kB
+├ ƒ /api/vibo/terminal/[id]/input                  186 B           106 kB
+├ ƒ /api/vibo/terminal/[id]/snapshot               186 B           106 kB
+├ ƒ /api/vibo/terminal/[id]/stream                 186 B           106 kB
+├ ƒ /api/vibo/terminal/create                      186 B           106 kB
+├ ƒ /api/vibo/terminal/list                        186 B           106 kB
+├ ƒ /api/vibo/tree                                 186 B           106 kB
+├ ƒ /api/vibo/tree/move                            186 B           106 kB
+├ ○ /daily-note                                    186 B           106 kB
+├ ƒ /daily-note/[date]                             4.62 kB         117 kB
+├ ƒ /project/[id]                                  186 B           106 kB
+├ ƒ /project/[id]/kanban                           5.99 kB         138 kB
+└ ƒ /project/[id]/scope                            3.6 kB          131 kB
++ First Load JS shared by all                      106 kB
+  ├ chunks/3f429067-a75cd94b3448cc8c.js            53 kB
+  ├ chunks/59-c47de186b30786bc.js                  50.5 kB
+  └ other shared chunks (total)                    2.58 kB
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

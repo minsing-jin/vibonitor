@@ -1,0 +1,33 @@
+{
+  "name": "@vibonitor/e2e",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Vibonitor feature-parity smoke tests — Playwright suite covering sidebar, kanban, terminal, and daily-notes flows against both the web dev server and the packaged desktop shell.",
+  "type": "module",
+  "scripts": {
+    "prepare:desktop": "pnpm --filter @vibonitor/desktop build",
+    "prepare:desktop:packaged": "pnpm --filter @vibonitor/desktop package:dir",
+    "prepare:web:prod": "pnpm --filter @vibonitor/web build",
+    "test": "playwright test",
+    "test:web": "playwright test --project=web",
+    "test:web:prod": "pnpm run prepare:web:prod && cross-env VIBONITOR_E2E_WEB_TARGET=production playwright test --project=web",
+    "test:web:ci": "cross-env VIBONITOR_E2E_WEB_TARGET=production playwright test --project=web",
+    "test:desktop": "pnpm run prepare:desktop && playwright test --project=desktop",
+    "test:desktop:packaged": "pnpm run prepare:desktop:packaged && cross-env VIBONITOR_E2E_DESKTOP_TARGET=packaged playwright test --project=desktop",
+    "test:desktop:packaged:ci": "cross-env VIBONITOR_E2E_DESKTOP_TARGET=packaged VIBONITOR_E2E_WEB_TARGET=production playwright test --project=desktop",
+    "test:parity-matrix": "pnpm run prepare:desktop && playwright test --project=parity-matrix",
+    "test:parity": "pnpm run prepare:desktop && playwright test",
+    "test:parity:prod": "pnpm run prepare:web:prod && pnpm run prepare:desktop && cross-env VIBONITOR_E2E_WEB_TARGET=production playwright test",
+    "test:parity:packaged": "pnpm run prepare:web:prod && pnpm run prepare:desktop:packaged && cross-env VIBONITOR_E2E_WEB_TARGET=production VIBONITOR_E2E_DESKTOP_TARGET=packaged playwright test",
+    "install:browsers": "playwright install --with-deps chromium",
+    "report": "playwright show-report",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.49.1",
+    "@types/node": "22.10.1",
+    "cross-env": "7.0.3",
+    "playwright": "1.49.1",
+    "typescript": "5.7.2"
+  }
+}

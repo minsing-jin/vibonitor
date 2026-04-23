@@ -1,0 +1,155 @@
+# Vibonitor desktop packaging config — electron-builder (AC 70203 / sub-AC 3).
+#
+# Packaging profiles
+# ------------------
+# Two packaging profiles exist side-by-side:
+#
+#   * LEAN profile (THIS file, electron-builder.yml) — the default used
+#     by the CI smoke gate. No native modules are rebuilt or shipped;
+#     `node-pty` is excluded from the asar and `better-sqlite3` is not
+#     rebuilt. `npmRebuild: false` shaves minutes off every CI run and
+#     sidesteps the toolchain drift that plagues Electron ABI rebuilds
+#     on hosted runners. Invoke via `pnpm desktop:build` or
+#     `pnpm desktop:package:dir`.
+#
+#   * WITH-NATIVE profile (`electron-builder.with-native.yml`) —
+#     the full release profile that re-enables `npmRebuild`, allows
+#     `node-pty` + `better-sqlite3` to rebuild for the target Electron
+#     ABI / arch, and ships them inside the asar. Use this when
+#     producing end-user installers where the terminal pane and
+#     SQLite writes must work offline. Invoke with:
+#
+#         VIBONITOR_PACKAGE_WITH_NATIVE=1 pnpm desktop:package
+#
+#     `scripts/package.mjs` reads VIBONITOR_PACKAGE_WITH_NATIVE and
+#     selects the appropriate --config automatically. Developers never
+#     pass --config manually — the env var is the single switch.
+#
+# Purpose
+# -------
+# Produce a real, OS-level desktop artefact from the same codebase the web
+# app ships, so the Playwright smoke suite can launch the *packaged* binary
+# (not just the tsc-compiled `dist/main.js`) and prove feature parity with
+# the web runtime in CI.
+#
+# The desktop shell is deliberately a thin wrapper around the shared
+# Next.js bundle served by `apps/web` — see `electron/config.ts`. Packaging
+# therefore only needs to ship:
+#
+#   1. The compiled main process + preload from `dist/` (produced by
+#      `pnpm --filter @vibonitor/desktop build`, which runs `tsc`).
+#   2. A minimal `package.json` that points `main` at `dist/main.js`.
+#   3. Electron itself (pulled in by electron-builder from devDeps).
+#
+# Everything UI-side lives in `apps/web` and is loaded over HTTP from the
+# `next start` process the e2e harness boots — the packaged binary never
+# embeds a React tree of its own, so we do NOT ship apps/web into the asar.
+# This matches the "wrap, do not fork" constraint from the product spec.
+#
+# node-pty is listed under `optionalDependencies` and is the *only* native
+# module in the default desktop graph. It requires an Electron ABI rebuild
+# that is expensive and fragile on CI runners, and the smoke suite does
+# not open a PTY — so we explicitly exclude it from the lean package and
+# keep `npmRebuild: false`. The with-native profile flips both back on.
+
+appId: dev.vibonitor.desktop
+productName: Vibonitor
+copyright: "© 2026 Vibonitor"
+
+# Single-file asar keeps startup fast and lets the smoke suite treat the
+# packaged app as a black box.
+asar: true
+
+# Do NOT run `npm rebuild` / @electron/rebuild before packaging. The shell
+# ships no native modules in the MVP gate (see note above). This shaves
+# minutes off the CI job and avoids toolchain drift on GH runners.
+npmRebuild: false
+
+# Prevent electron-builder from scanning and rewriting the workspace
+# lockfile during packaging — the root pnpm-lock.yaml is the SSOT and the
+# desktop app consumes deps via the workspace, not a private install.
+buildDependenciesFromSource: false
+
+# Explicit pnpm workspace compatibility.
+# electron-builder 25.x auto-detects pnpm from pnpm-lock.yaml and follows
+# workspace symlinks when bundling node_modules. The .npmrc at the
+# workspace root hoists `electron` / `electron-builder` into the top-level
+# node_modules so the builder binary is discoverable on all platforms.
+npmClient: pnpm
+
+directories:
+  # All packaging output lands under `apps/desktop/dist-electron/` so the
+  # `dist/` tree (tsc output) stays clean and the two are trivially
+  # distinguishable in CI logs and `.gitignore`.
+  output: dist-electron
+  # `build/` is optional; electron-builder only uses it for icons and DMG
+  # background assets. Absent in the MVP — a future ship-ready task adds
+  # branded icons here.
+  buildResources: build
+
+# Explicit file allow-list. Anything not named here stays out of the asar.
+# - `dist/**/*` ships the compiled main + preload + IPC router.
+# - `package.json` is required for electron's loader to resolve `main`.
+# - Source maps and type declarations are stripped; they bloat the bundle
+#   and leak internal paths.
+# - node-pty is force-excluded (see header). The with-native profile
+#   removes this negation so node-pty ships inside the asar.
+files:
+  - "dist/**/*"
+  - "package.json"
+  - "!dist/**/*.map"
+  - "!dist/**/*.d.ts"
+  - "!**/*.tsbuildinfo"
+  - "!**/node_modules/node-pty/**/*"
+  - "!**/node_modules/**/README.md"
+  - "!**/node_modules/**/CHANGELOG.md"
+  - "!**/node_modules/**/LICENSE*"
+  - "!**/node_modules/**/*.md"
+
+# Overwrite `main` in the copy of package.json that electron-builder
+# installs into the app bundle. The source package.json already points at
+# `dist/main.js`, so this is mostly belt-and-braces — it keeps the field
+# authoritative if someone edits the source later without touching the
+# packaging config.
+extraMetadata:
+  main: dist/main.js
+
+# ----------------------------------------------------------------------
+# Per-platform targets
+# ----------------------------------------------------------------------
+# MVP strategy: every platform builds to `--dir` (unpacked app). The
+# unpacked layout is what Playwright's `_electron.launch({ executablePath })`
+# points at in CI — no code signing, no DMG/NSIS mastering, no notary
+# round-trip. Real installer targets (dmg, nsis, AppImage) can be added
+# alongside `dir` later without changing the smoke suite.
+
+mac:
+  target:
+    - target: dir
+      arch:
+        - x64
+        - arm64
+  category: public.app-category.developer-tools
+  # Disable any Mac App Store / hardened-runtime requirements so unsigned
+  # CI runs produce a launchable .app without credentials.
+  hardenedRuntime: false
+  gatekeeperAssess: false
+  # Skip electron-builder's automatic notarisation attempts. Turning this
+  # off is required to build on CI without Apple credentials.
+  identity: null
+
+linux:
+  target:
+    - target: dir
+      arch:
+        - x64
+  category: Development
+  # Avoid shipping `/usr/share/applications/*.desktop` generation metadata
+  # for the `--dir` target; it's only meaningful for AppImage/deb/rpm.
+  executableName: vibonitor
+
+win:
+  target:
+    - target: dir
+      arch:
+        - x64

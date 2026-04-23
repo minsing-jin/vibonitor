@@ -1,0 +1,32 @@
+{
+  "name": "@vibonitor/core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Vibonitor shared types, data loaders, and pure helpers consumed by every runtime (web, desktop, CLI, packages).",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./types": "./src/types/index.ts",
+    "./types/manifest": "./src/types/manifest.ts",
+    "./types/project": "./src/types/project.ts",
+    "./data/projects": "./src/data/projects.ts",
+    "./github": "./src/github/index.ts",
+    "./summarize": "./src/summarize/index.ts",
+    "./utils/cn": "./src/utils/cn.ts",
+    "./vibo.config.json": "./src/data/vibo.config.json"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "clsx": "2.1.1",
+    "tailwind-merge": "2.6.0",
+    "zod": "3.24.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.10.1",
+    "typescript": "5.7.2"
+  }
+}

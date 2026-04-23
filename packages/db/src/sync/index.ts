@@ -1,0 +1,26 @@
+export {
+  canonicalize,
+  hashContent,
+  baseSnapshotPath,
+  readBaseSnapshot,
+  writeBaseSnapshot,
+  buildThreeWayTriple,
+  buildThreeWayTripleFromDisk,
+  summarizeDiff,
+  assertSupportedSyncEntityType,
+  UnsupportedSyncEntityTypeError,
+  SUPPORTED_SYNC_ENTITY_TYPES,
+  type SupportedSyncEntityType,
+  type ThreeWayTriple,
+} from "./three-way-merge";
+export {
+  resolveConflictWithAgent,
+  type AgentRequestBuilder,
+  type AgentRunner,
+  type AgentRequestPayload,
+  type AgentCompletionResult,
+  type ConflictResolverDeps,
+  type ResolveConflictArgs,
+  type ResolverProposal,
+  type ResolverResult,
+} from "./agent-resolver";

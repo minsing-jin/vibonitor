@@ -3,9 +3,9 @@
     {
       "id": "vibonitor",
       "name": "Vibonitor",
-      "description": "개발자용 메타 대시보드",
+      "description": "Personal OS + vibecoding workspace (Notion-style sidebar, kanban, embedded terminals, daily notes, GitHub sync)",
       "github": {
-        "owner": "your-github-id",
+        "owner": "minsing-jin",
         "repo": "vibonitor"
       },
       "manifestPath": ".vibomonitor/manifest.yml",
@@ -16,9 +16,9 @@
     {
       "id": "sample-repo",
       "name": "Sample Repo",
-      "description": "두 번째 레포를 위한 템플릿 프로젝트",
+      "description": "Template project for onboarding — swap out with your own repo",
       "github": {
-        "owner": "your-github-id",
+        "owner": "minsing-jin",
         "repo": "sample-repo"
       },
       "manifestPath": ".vibomonitor/manifest.yml",

@@ -1,0 +1,11 @@
+ WARN  Unsupported engine: wanted: {"node":">=20.11.0"} (current: {"node":"v20.8.0","pnpm":"9.12.3"})
+
+> vibonitor@0.1.0 roadmap:publish /Users/jinminseong/Desktop/vibonitor
+> tsx scripts/publish-roadmap.ts
+
+[roadmap-publish] mode=dry-run target=minsing-jin/vibonitor source=vibo.config.json entries=4
+[roadmap-publish] (dry-run) create mobile-app-ios-android — "[Roadmap] Mobile app (iOS + Android)"
+[roadmap-publish] (dry-run) create plugin-api-and-marketplace — "[Roadmap] Plugin API + plugin marketplace"
+[roadmap-publish] (dry-run) create non-github-issue-trackers — "[Roadmap] Jira / Linear / non-GitHub issue tracker integration"
+[roadmap-publish] (dry-run) create real-time-multi-user-collaboration — "[Roadmap] Real-time multi-user collaboration"
+[roadmap-publish] done — mode=dry-run created=4 patched=0 unchanged=0 skipped=0

@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "target": "ES2022",
+    "baseUrl": ".",
+    "rootDir": ".",
+    "paths": {
+      "@vibonitor/db": ["./src/index.ts"],
+      "@vibonitor/db/*": ["./src/*"]
+    }
+  },
+  "include": ["src/**/*.ts", "bin/**/*.ts"],
+  "exclude": ["node_modules", "dist"]
+}

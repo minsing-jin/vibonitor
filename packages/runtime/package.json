@@ -1,0 +1,59 @@
+{
+  "name": "@vibonitor/runtime",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Vibonitor runtime-abstraction layer — TypeScript contracts for fs / terminal / IPC plus web + desktop adapters and a dependency-injection container that lets the shared UI bundle stay runtime-agnostic.",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./contracts": "./src/contracts/index.ts",
+    "./container": "./src/container.ts",
+    "./adapters/web": "./src/adapters/web.ts",
+    "./adapters/desktop": "./src/adapters/desktop.ts",
+    "./adapters/memory-ipc": "./src/adapters/memory-ipc.ts",
+    "./watcher": {
+      "types": "./src/watcher/index.ts",
+      "default": "./src/watcher/index.ts"
+    },
+    "./node/vibomonitor-watcher": {
+      "types": "./src/node/vibomonitor-watcher.ts",
+      "require": "./dist-node/vibomonitor-watcher.js",
+      "default": "./src/node/vibomonitor-watcher.ts"
+    },
+    "./node/pty-backend": {
+      "types": "./src/node/pty-backend.ts",
+      "require": "./dist-node/pty-backend.js",
+      "default": "./src/node/pty-backend.ts"
+    },
+    "./node/terminal-session-manager": {
+      "types": "./src/node/terminal-session-manager.ts",
+      "require": "./dist-node/terminal-session-manager.js",
+      "default": "./src/node/terminal-session-manager.ts"
+    }
+  },
+  "scripts": {
+    "build:node": "tsc -p tsconfig.node.json && node -e \"require('node:fs').writeFileSync(require('node:path').join('dist-node','package.json'), JSON.stringify({type:'commonjs'},null,2)+'\\n')\"",
+    "watch:node": "tsc -p tsconfig.node.json --watch",
+    "clean:node": "rm -rf dist-node .node.tsbuildinfo",
+    "test": "tsx src/__tests__/container.smoke.ts && tsx src/__tests__/adapters.smoke.ts && tsx src/__tests__/adapter.test.ts && tsx src/__tests__/vibomonitor-watcher.smoke.ts && tsx src/__tests__/watcher-parsed.smoke.ts && tsx src/__tests__/watcher-sqlite-integration.smoke.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@vibonitor/core": "workspace:*",
+    "chokidar": "3.6.0",
+    "js-yaml": "4.1.0",
+    "zod": "3.24.1"
+  },
+  "optionalDependencies": {
+    "node-pty": "1.0.0"
+  },
+  "devDependencies": {
+    "@types/js-yaml": "4.0.9",
+    "@types/node": "22.10.1",
+    "@vibonitor/db": "workspace:*",
+    "tsx": "4.19.2",
+    "typescript": "5.7.2"
+  }
+}

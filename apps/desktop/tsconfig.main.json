@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "declarationMap": false,
+    "sourceMap": true,
+    "outDir": "dist",
+    "rootDir": "electron",
+    "tsBuildInfoFile": ".tsbuildinfo",
+    "incremental": true
+  },
+  "include": ["electron/**/*.ts"],
+  "exclude": ["node_modules", "dist"]
+}

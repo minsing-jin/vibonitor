@@ -1,0 +1,19 @@
+ WARN  Unsupported engine: wanted: {"node":">=20.11.0"} (current: {"node":"v20.8.0","pnpm":"9.12.3"})
+
+> vibonitor@0.1.0 db:migrate:status /Users/jinminseong/Desktop/vibonitor
+> pnpm --filter @vibonitor/db migrate:status
+
+.                                        |  WARN  Unsupported engine: wanted: {"node":">=20.11.0"} (current: {"node":"v20.8.0","pnpm":"9.12.3"})
+
+> @vibonitor/db@0.1.0 migrate:status /Users/jinminseong/Desktop/vibonitor/packages/db
+> tsx bin/db-migrate.ts status
+
+Using SQLite at /Users/jinminseong/Desktop/vibonitor/.vibomonitor/vibonitor.db
+✓ 0001_init  (applied 2026-04-22T02:26:32.913Z)
+✓ 0002_add_tree_nodes  (applied 2026-04-22T02:26:32.914Z)
+✓ 0003_add_kanban_issues  (applied 2026-04-22T02:26:32.914Z)
+✓ 0004_add_terminal_sessions  (applied 2026-04-22T02:26:32.914Z)
+✓ 0005_add_sync_state  (applied 2026-04-22T02:26:32.915Z)
+✓ 0006_add_sync_base_snapshots  (applied 2026-04-22T07:31:00.393Z)
+✓ 0007_add_tree_nodes_kind_index  (applied 2026-04-22T07:31:00.393Z)
+✓ 0008_add_sync_state_entity_id_unique_and_last_synced_index  (applied 2026-04-22T07:39:31.650Z)

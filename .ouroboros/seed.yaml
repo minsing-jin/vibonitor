@@ -1,0 +1,145 @@
+goal: Pivot Vibonitor into a unified "personal OS + vibecoding workspace" product combining a Notion-style collapsible hierarchical sidebar, issue-based Kanban board, per-card and per-project embedded terminals, and auto-aggregating Daily Notes with AI briefing, running on both web (Next.js 15) and desktop (Electron/Tauri) with a three-layer data architecture (file SSOT + SQLite index + GitHub Issues bidirectional sync) governed by agent-driven 3-way merge conflict resolution. PROBLEM ADDRESSED — raw-terminal vibecoding has poor readability and high context-switching cost; this product must visibly reduce both.
+task_type: code
+brownfield_context:
+  project_type: brownfield
+  context_references: []
+  existing_patterns:
+    - "Next.js 15 App Router + React 19 + TypeScript + Tailwind"
+    - "shadcn-style UI components in components/ui/*"
+    - "commander-based vibo CLI at cli/vibo.ts"
+    - "Project registry in vibo.config.json (web + CLI shared)"
+    - ".vibomonitor/* metafile spec (manifest.yml, today.md, action-items.json, challenges.json, briefings/)"
+    - "Route handlers under app/api/vibo/* for all GitHub writes"
+    - "OpenAI summarization in utils/summarize.ts"
+    - "Cmd+K Command Palette in components/vibo/command-palette.tsx"
+  existing_dependencies:
+    - "next@15.1.0"
+    - "react@19.0.0"
+    - "commander@12.1.0"
+    - "openai@4.76.0"
+    - "js-yaml@4.1.0"
+    - "zod@3.24.1"
+    - "tailwindcss@3.4.16"
+    - "typescript@5.7.2"
+constraints:
+  - "Must support dual runtime: web (Next.js 15) and desktop (Electron or Tauri) with feature parity"
+  - ".vibomonitor/* files are the SSOT; SQLite is index/cache only; GitHub Issues is a mirror of Vibonitor state"
+  - "Pull/Push to GitHub must be explicit user actions; no automatic background sync"
+  - "Conflict resolution uses 3-way merge with .vibomonitor/.sync/*.base.md snapshots, resolved via Codex/Claude Code agent producing natural-language summary plus 3-4 proposals, with user selection triggering agent-executed file/base/GitHub PATCH"
+  - "Default GitHub mapping = 1 project node to 1 repo; project nodes are nestable under folder nodes in the sidebar"
+  - "Full field sync: title, body, state, labels, milestone, assignee, comments, PR links; Vibonitor is control SSOT, writes originating in Vibonitor auto-push to GitHub"
+  - "Sidebar supports ~50,000 nodes via virtual scrolling; kanban issues unbounded; terminal sessions unbounded up to resource capacity"
+  - "Terminals are openable from BOTH project nodes (free work) AND kanban cards (per-issue HITL); app restart fully restores cwd + command history + scrollback buffer"
+  - "Drag-reorder behavior is node-type-specific: project nodes update manifest.yml + SQLite only (no FS move); file nodes perform real FS move"
+  - "Daily note includes blank markdown + auto-collected today's kanban moves/terminal logs/GitHub activity + 3-line AI briefing reusing utils/summarize.ts"
+  - "Preserve and evolve existing .vibomonitor/manifest.yml schema (northStar, principles, currentFocus, successMetric, milestones[]) as first-class Scope/Roadmap view on project nodes; Scope/Roadmap is local-only, not synced to GitHub; milestones are first-class citizens distinct from kanban issues"
+  - "Reuse existing assets: .vibomonitor/ metafiles, GitHub API integration, OpenAI briefing, Cmd+K palette, vibo CLI (commander), shadcn UI components"
+  - "All in-app agent calls and Ouroboros Claude Code invocations target claude-opus-4-7 at maximum effort; no silent downgrade; no user-facing model picker in MVP"
+  - "Non-goals (explicitly excluded from MVP): real-time multi-user collaboration, plugin API, marketplace, non-GitHub integrations (Jira/Linear), mobile app; deferred items filed as roadmap GitHub issues"
+  - "Quantitative metrics (terminal latency, kanban sync time, conflict frequency) deferred to v2 — MVP targets feel-level only"
+acceptance_criteria:
+  - "Data layer bootstrapped: SQLite schema exists for tree nodes, kanban issues, terminal sessions, sync state; file watcher keeps SQLite consistent with .vibomonitor/* files"
+  - "Sidebar tree is rendered with Notion-style collapsible toggles, supports virtual scrolling to 50k nodes, and allows drag-reorder with node-type-specific behavior (project nodes update manifest/SQLite; file nodes move on FS)"
+  - "Project node exposes a Scope/Roadmap view driven by .vibomonitor/manifest.yml (northStar, principles, currentFocus, successMetric, ordered milestones with todo/doing/done toggles and drag-reorder), persisted locally and never synced to GitHub"
+  - "Kanban board scoped to a project node renders GitHub-backed issues across state columns with full-field support (title, body, state, labels, milestone, assignee, comments, PR links) and supports unlimited issues"
+  - "Embedded ghostty-style terminals open from BOTH project nodes and kanban cards, run unlimited concurrent sessions, and fully restore cwd + command history + scrollback buffer after app restart"
+  - "Explicit Pull and Push actions perform 3-way merge against .vibomonitor/.sync/*.base.md base snapshots; on conflict, an agent produces natural-language summary and 3-4 resolution proposals with rationale, and after user selection the agent writes the chosen resolution to file, updates the base, and issues the GitHub PATCH"
+  - "Daily note view allows free markdown editing, auto-aggregates today's kanban card movements and terminal logs and GitHub activity, and displays a 3-line AI briefing generated by reusing utils/summarize.ts"
+  - "App ships in dual runtime: Next.js 15 web mode and Electron or Tauri desktop mode, with identical feature set and shared UI components"
+  - "All in-app agent invocations are pinned to claude-opus-4-7 at max effort; no model picker is exposed to the user in MVP"
+  - "Non-goal items (mobile app, plugin API, marketplace, Jira/Linear, realtime multi-user) are filed as roadmap GitHub issues rather than deleted, and a multi-context session (scope -> kanban -> card terminal -> daily note -> back to kanban) completes without state loss or manual re-navigation"
+ontology_schema:
+  name: VibonitorWorkspace
+  description: "Domain model for a unified personal-OS + vibecoding workspace with hierarchical sidebar tree, dual-entry embedded terminals, GitHub-synced kanban, first-class project scope/roadmap, auto-aggregating daily notes, and three-layer storage"
+  fields:
+    - name: sidebar_tree
+      type: object
+      description: "Collapsible hierarchical tree of nodes (folder, project, file, daily_note) supporting virtual scroll to 50k and drag-reorder"
+      required: true
+    - name: project_node
+      type: object
+      description: "Tree node mapped 1:1 to a GitHub repository, nestable under folders, parent of Scope/Roadmap view, kanban board, and terminal scope"
+      required: true
+    - name: project_scope
+      type: object
+      description: "northStar plus principles plus currentFocus plus successMetric plus ordered milestones, from .vibomonitor/manifest.yml, local-only"
+      required: true
+    - name: kanban_board
+      type: object
+      description: "Issue board scoped to a project node; columns reflect GitHub issue state; unbounded issues"
+      required: true
+    - name: terminal_session
+      type: object
+      description: "PTY-backed session scoped to project or kanban card; unlimited concurrency; full restore (cwd, history, scrollback)"
+      required: true
+    - name: daily_note
+      type: object
+      description: "Per-day markdown plus auto-aggregated activity plus 3-line AI briefing"
+      required: true
+    - name: sync_state
+      type: object
+      description: "3-way merge state — local file, remote GitHub snapshot, and .vibomonitor/.sync/*.base.md base snapshot with last-sync timestamp"
+      required: true
+    - name: data_layer
+      type: object
+      description: "Three-tier storage: .vibomonitor/* files (SSOT), SQLite (index/cache), GitHub Issues (mirror)"
+      required: true
+    - name: agent_binding
+      type: object
+      description: "Integration with Codex and Claude Code; Claude Code calls pinned to claude-opus-4-7 at max effort"
+      required: true
+    - name: runtime_target
+      type: string
+      description: "web (Next.js 15) or desktop (Electron or Tauri); feature parity required"
+      required: true
+evaluation_principles:
+  - name: ssot_and_conflict_safety
+    description: "Vibonitor is SSOT; every sync updates a base snapshot; conflicts are resolved via 3-way merge plus agent-proposed options with no silent overwrites"
+    weight: 0.95
+  - name: feature_completeness
+    description: "All MVP pillars are present and usable — sidebar tree, dual-entry terminals, GitHub-synced kanban with full fields, Scope/Roadmap view, auto-aggregating daily note with AI briefing"
+    weight: 0.9
+  - name: explicit_sync_discipline
+    description: "Pull and push happen only on explicit user action; no background auto-sync"
+    weight: 0.9
+  - name: session_durability
+    description: "Terminal cwd plus command history plus scrollback buffer survive app restart"
+    weight: 0.85
+  - name: readability_and_context_reduction
+    description: "Views replacing raw-terminal workflows are demonstrably more readable and scannable; moving between project, issue, daily note, and terminal preserves mental context without forced reloads or lost state"
+    weight: 0.85
+  - name: scope_roadmap_first_class
+    description: "Project scope and roadmap milestones are structurally distinct from kanban issues and not flattened into them"
+    weight: 0.8
+  - name: ux_fluidity_and_scale
+    description: "Tree, terminal, and kanban feel responsive at feel-level on both web and desktop; sidebar handles 50k nodes; kanban and terminals scale to resource limits"
+    weight: 0.8
+  - name: runtime_parity_and_asset_reuse
+    description: "Web and desktop runtimes ship with identical features; existing assets (.vibomonitor spec, GitHub API, OpenAI briefing, Cmd+K, vibo CLI, shadcn UI) are reused rather than rebuilt"
+    weight: 0.75
+  - name: agent_model_lock
+    description: "All Claude Code and in-app agent calls run claude-opus-4-7 at max effort with no silent downgrade"
+    weight: 0.75
+  - name: non_goal_discipline
+    description: "Excluded items (mobile, plugin API, marketplace, Jira/Linear, multi-user) stay out of MVP and are filed as roadmap issues"
+    weight: 0.7
+exit_conditions:
+  - name: mvp_complete
+    description: "All MVP pillars implemented, integrated, and usable end-to-end on both runtimes"
+    criteria: "Sidebar tree + dual-entry terminals + kanban with full-field GitHub sync + Scope/Roadmap view + daily note with AI briefing all functional on web and desktop"
+  - name: sync_contract_proven
+    description: "3-way merge with agent-driven resolution works end-to-end"
+    criteria: "Base snapshot created on every sync; conflicts yield agent NL summary plus 3-4 proposals; user selection triggers file write plus base update plus GitHub PATCH with no silent data loss"
+  - name: multi_context_session_fluid
+    description: "Multi-context work session runs without state loss"
+    criteria: "User goes scope -> kanban -> card terminal -> daily note -> back to kanban, retaining every intermediate state without manual re-navigation"
+metadata:
+  seed_id: seed_09b241e20da8
+  version: 1.0.2
+  created_at: '2026-04-21T08:00:18.442683Z'
+  augmented_at: '2026-04-21T08:35:00Z'
+  ambiguity_score: 0.152
+  interview_id: interview_20260420_153555
+  parent_seed_id: null
+  supplement_path: .ouroboros/seed-supplement.md
+  notes: "ACs consolidated from 26 to 10 to work around Ouroboros stage-assignment scheduler bug. Supplement file remains binding."

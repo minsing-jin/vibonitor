@@ -1,0 +1,15 @@
+# Compiled Electron main + preload output
+dist/
+*.tsbuildinfo
+
+# Electron packaging artifacts
+out/
+release/
+dist-electron/
+
+# Dependency directories
+node_modules/
+
+# Local env + OS cruft
+.env*.local
+.DS_Store
